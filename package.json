@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "offline": "dotenv -e .env.local -- serverless offline",
+    "test": "jest",
     "deploy:dev": "dotenv -e .env.dev -- serverless deploy --stage dev",
     "deploy:prod": "dotenv -e .env.prod -- serverless deploy --stage prod"
   },
@@ -14,10 +15,13 @@
   "type": "module",
   "devDependencies": {
     "@types/aws-lambda": "^8.10.161",
+    "@types/jest": "^30.0.0",
     "@types/node": "^25.9.1",
     "dotenv": "^17.4.2",
     "dotenv-cli": "^11.0.0",
+    "jest": "^30.4.2",
     "serverless": "^4.37.0",
+    "ts-jest": "^29.4.11",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
   },
