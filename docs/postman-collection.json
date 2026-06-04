@@ -1,0 +1,70 @@
+{
+  "info": {
+    "_postman_id": "5bf65f69-5d8f-4764-824f-992863751b16",
+    "name": "RIMAC-BACKEND",
+    "description": "API para agendamiento de citas RIMAC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "14579322"
+  },
+  "item": [
+    {
+      "name": "appointment",
+      "item": [
+        {
+          "name": "create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"insuredId\": \"00301\",\r\n    \"scheduleId\": 199, \r\n    \"countryISO\": \"CL\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://f80fjjol5c.execute-api.us-east-1.amazonaws.com/appointments",
+              "protocol": "https",
+              "host": [
+                "f80fjjol5c",
+                "execute-api",
+                "us-east-1",
+                "amazonaws",
+                "com"
+              ],
+              "path": [
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get by insuredId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://f80fjjol5c.execute-api.us-east-1.amazonaws.com/appointments/00301",
+              "protocol": "https",
+              "host": [
+                "f80fjjol5c",
+                "execute-api",
+                "us-east-1",
+                "amazonaws",
+                "com"
+              ],
+              "path": [
+                "appointments",
+                "00301"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

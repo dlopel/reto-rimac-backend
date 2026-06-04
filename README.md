@@ -124,3 +124,30 @@ npm run deploy:dev
 ```bash
 npm run deploy:prod
 ```
+
+## Documentación
+
+### OpenAPI
+
+La especificación OpenAPI se encuentra en:
+
+```txt
+docs/openapi.yaml
+```
+
+Previsualizar en `https://editor.swagger.io/`
+
+### Postman
+
+La colección de Postman se encuentra en:
+
+```txt
+docs/postman-collection.json
+```
+
+Para importarla:
+
+1. Abrir Postman.
+2. Seleccionar Import.
+3. Elegir el archivo `postman-collection.json`.
+```

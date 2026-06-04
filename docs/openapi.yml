@@ -1,0 +1,116 @@
+openapi: 3.0.3
+
+info:
+  title: Appointment API
+  version: 1.0.0
+  description: API para agendamiento de citas médicas.
+
+servers:
+  - url: https://f80fjjol5c.execute-api.us-east-1.amazonaws.com
+    description: AWS
+
+paths:
+  /appointments:
+    post:
+      summary: Crear una cita médica
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppointmentRequest'
+
+      responses:
+        '202':
+          description: Cita registrada correctamente
+
+  /appointments/{insuredId}:
+    get:
+      summary: Obtener citas por asegurado
+
+      parameters:
+        - name: insuredId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "00291"
+
+      responses:
+        '200':
+          description: Lista de citas del asegurado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+
+components:
+  schemas:
+    CreateAppointmentRequest:
+      type: object
+      required:
+        - insuredId
+        - scheduleId
+        - countryISO
+
+      properties:
+        insuredId:
+          type: string
+          example: "00111"
+
+        scheduleId:
+          type: integer
+          example: 100
+
+        countryISO:
+          type: string
+          enum:
+            - PE
+            - CL
+
+    Appointment:
+      type: object
+      required:
+        - id
+        - insuredId
+        - scheduleId
+        - countryISO
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "8dd1f2fd-3f80-4daf-91f6-bcdf954baff4"
+
+        insuredId:
+          type: string
+          example: "00291"
+
+        scheduleId:
+          type: integer
+          example: 113
+
+        countryISO:
+          type: string
+          enum:
+            - PE
+            - CL
+          example: PE
+
+        status:
+          type: string
+          enum:
+            - pending
+            - completed
+          example: completed
+
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-06-04T15:40:54.524Z"
