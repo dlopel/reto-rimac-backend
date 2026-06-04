@@ -1,0 +1,258 @@
+service: rimac-backend
+
+frameworkVersion: '4'
+
+build:
+  esbuild:
+    bundle: true
+    platform: node
+    target: node22
+    external:
+      - mysql2
+      - mysql2/promise
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: us-east-1
+
+  environment:
+    APPOINTMENTS_TABLE: appointments
+    APPOINTMENTS_TOPIC_ARN: arn:aws:sns:us-east-1:503561416923:appointments-topic
+    #  Ref: AppointmentsTopic
+    DB_CL_NAME: ${env:DB_CL_NAME}
+    DB_CL_HOST: ${env:DB_CL_HOST}
+    DB_CL_PORT: ${env:DB_CL_PORT}
+    DB_CL_USER: ${env:DB_CL_USER}
+    DB_CL_PASS: ${env:DB_CL_PASS}
+    DB_PE_NAME: ${env:DB_PE_NAME}
+    DB_PE_HOST: ${env:DB_PE_HOST}
+    DB_PE_PORT: ${env:DB_PE_PORT}
+    DB_PE_USER: ${env:DB_PE_USER}
+    DB_PE_PASS: ${env:DB_PE_PASS}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:Query
+            - dynamodb:UpdateItem
+          Resource:
+            - arn:aws:dynamodb:us-east-1:*:table/appointments*
+
+        - Effect: Allow
+          Action:
+            - sns:Publish
+          Resource:
+            Ref: AppointmentsTopic
+
+        - Effect: Allow
+          Action:
+            - events:PutEvents
+          Resource:
+            Fn::GetAtt:
+              - AppointmentCompletedBus
+              - Arn
+
+plugins:
+  - serverless-offline
+
+functions:
+  appointment:
+    handler: src/handlers/appointment.create
+    events:
+      - httpApi:
+          path: /appointments
+          method: post
+
+  appointmentPe:
+    handler: src/handlers/appointment-pe.process
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt:
+              - SqsPe
+              - Arn
+
+  appointmentCl:
+    handler: src/handlers/appointment-cl.process
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt:
+              - SqsCl
+              - Arn
+
+  appointmentCompleted:
+    handler: src/handlers/appointment.complete
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt:
+              - SqsCompleted
+              - Arn
+
+  appointmentGetAll:
+    handler: src/handlers/appointment.getAll
+    events:
+      - httpApi:
+          path: /appointments/{insuredId}
+          method: get
+
+resources:
+  Resources:
+    AppointmentsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: appointments
+        BillingMode: PAY_PER_REQUEST
+
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: insuredId
+            AttributeType: S
+
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+
+        GlobalSecondaryIndexes:
+          - IndexName: insuredId-index
+            KeySchema:
+              - AttributeName: insuredId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+    AppointmentsTopic:
+      Type: AWS::SNS::Topic
+      Properties:
+        TopicName: appointments-topic
+
+    SqsPe:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: SQS_PE
+
+    SqsCl:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: SQS_CL
+
+    SqsPeSubscription:
+      Type: AWS::SNS::Subscription
+      Properties:
+        Protocol: sqs
+        TopicArn:
+          Ref: AppointmentsTopic
+        Endpoint:
+          Fn::GetAtt:
+            - SqsPe
+            - Arn
+        FilterPolicy:
+          countryISO:
+            - PE
+
+    SqsClSubscription:
+      Type: AWS::SNS::Subscription
+      Properties:
+        Protocol: sqs
+        TopicArn:
+          Ref: AppointmentsTopic
+        Endpoint:
+          Fn::GetAtt:
+            - SqsCl
+            - Arn
+        FilterPolicy:
+          countryISO:
+            - CL
+
+    SqsPePolicy:
+      Type: AWS::SQS::QueuePolicy
+      Properties:
+        Queues:
+          - Ref: SqsPe
+        PolicyDocument:
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action: sqs:SendMessage
+              Resource:
+                Fn::GetAtt:
+                  - SqsPe
+                  - Arn
+              Condition:
+                ArnEquals:
+                  aws:SourceArn:
+                    Ref: AppointmentsTopic
+
+    SqsClPolicy:
+      Type: AWS::SQS::QueuePolicy
+      Properties:
+        Queues:
+          - Ref: SqsCl
+        PolicyDocument:
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action: sqs:SendMessage
+              Resource:
+                Fn::GetAtt:
+                  - SqsCl
+                  - Arn
+              Condition:
+                ArnEquals:
+                  aws:SourceArn:
+                    Ref: AppointmentsTopic
+
+    SqsCompleted:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: SQS_COMPLETED
+
+    AppointmentCompletedBus:
+      Type: AWS::Events::EventBus
+      Properties:
+        Name: appointment-bus
+
+    AppointmentCompletedRule:
+      Type: AWS::Events::Rule
+      Properties:
+        EventBusName:
+          Ref: AppointmentCompletedBus
+        EventPattern:
+          source:
+            - appointment
+          detail-type:
+            - appointment-completed
+        Targets:
+          - Arn:
+              Fn::GetAtt:
+                - SqsCompleted
+                - Arn
+            Id: SqsCompletedTarget
+
+    SqsCompletedPolicy:
+      Type: AWS::SQS::QueuePolicy
+      Properties:
+        Queues:
+          - Ref: SqsCompleted
+        PolicyDocument:
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action: sqs:SendMessage
+              Resource:
+                Fn::GetAtt:
+                  - SqsCompleted
+                  - Arn
+              Condition:
+                ArnEquals:
+                  aws:SourceArn:
+                    Fn::GetAtt:
+                      - AppointmentCompletedRule
+                      - Arn

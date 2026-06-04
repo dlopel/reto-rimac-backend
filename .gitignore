@@ -1,0 +1,6 @@
+node_modules/
+.serverless/
+
+.env.local
+.env.dev
+.env.prod
