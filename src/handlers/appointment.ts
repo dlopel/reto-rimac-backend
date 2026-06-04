@@ -1,10 +1,23 @@
 import type { APIGatewayProxyEvent, SQSEvent } from "aws-lambda";
 import { container } from "../shared/container";
+import { createAppointmentSchema } from "../application/validators/create-appointment.schema";
 
 export const create = async (event: APIGatewayProxyEvent) => {
   const body = JSON.parse(event.body ?? "{}");
 
-  const result = await container.createAppointmentUseCase.execute(body);
+  const parsed = createAppointmentSchema.safeParse(body);
+
+  if (!parsed.success) {
+    return {
+      statusCode: 400,
+      body: JSON.stringify({
+        message: "Validation error",
+        errors: parsed.error.issues,
+      }),
+    };
+  }
+
+  const result = await container.createAppointmentUseCase.execute(parsed.data);
 
   return {
     statusCode: 202,

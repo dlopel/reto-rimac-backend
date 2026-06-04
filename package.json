@@ -28,7 +28,8 @@
     "@aws-sdk/lib-dynamodb": "^3.1061.0",
     "mysql2": "^3.22.4",
     "serverless-esbuild": "^1.57.2",
-    "serverless-offline": "^14.7.1"
+    "serverless-offline": "^14.7.1",
+    "zod": "^4.4.3"
   },
   "volta": {
     "node": "22.22.0"
