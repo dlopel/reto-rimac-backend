@@ -18,8 +18,8 @@ provider:
 
   environment:
     APPOINTMENTS_TABLE: appointments
-    APPOINTMENTS_TOPIC_ARN: arn:aws:sns:us-east-1:503561416923:appointments-topic
-    #  Ref: AppointmentsTopic
+    APPOINTMENTS_TOPIC_ARN:
+      Ref: AppointmentsTopic
     DB_CL_NAME: ${env:DB_CL_NAME}
     DB_CL_HOST: ${env:DB_CL_HOST}
     DB_CL_PORT: ${env:DB_CL_PORT}
