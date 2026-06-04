@@ -7,7 +7,7 @@ import {
 
 const eventBridge = new EventBridgeClient({});
 
-export const process = async (event: SQSEvent) => {
+export const create = async (event: SQSEvent) => {
   for (const record of event.Records) {
     const body = JSON.parse(record.body);
 
@@ -41,7 +41,7 @@ export const process = async (event: SQSEvent) => {
             Detail: JSON.stringify({
               appointmentId: message.appointmentId,
             }),
-            EventBusName: "appointment-bus",
+            EventBusName: process.env.COMPLETED_EVENT_BUS!
           },
         ],
       }),

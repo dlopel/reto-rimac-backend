@@ -15,9 +15,11 @@ provider:
   name: aws
   runtime: nodejs22.x
   region: us-east-1
+  stage: ${opt:stage, 'dev'}
 
   environment:
-    APPOINTMENTS_TABLE: appointments
+    APPOINTMENTS_TABLE: appointments-${self:provider.stage}
+    COMPLETED_EVENT_BUS: appointment-bus-${self:provider.stage}
     APPOINTMENTS_TOPIC_ARN:
       Ref: AppointmentsTopic
     DB_CL_NAME: ${env:DB_CL_NAME}
@@ -41,7 +43,7 @@ provider:
             - dynamodb:Query
             - dynamodb:UpdateItem
           Resource:
-            - arn:aws:dynamodb:us-east-1:*:table/appointments*
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.APPOINTMENTS_TABLE}*
 
         - Effect: Allow
           Action:
@@ -69,7 +71,7 @@ functions:
           method: post
 
   appointmentPe:
-    handler: src/handlers/appointment-pe.process
+    handler: src/handlers/appointment-pe.create
     events:
       - sqs:
           arn:
@@ -78,7 +80,7 @@ functions:
               - Arn
 
   appointmentCl:
-    handler: src/handlers/appointment-cl.process
+    handler: src/handlers/appointment-cl.create
     events:
       - sqs:
           arn:
@@ -107,7 +109,7 @@ resources:
     AppointmentsTable:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: appointments
+        TableName: ${self:provider.environment.APPOINTMENTS_TABLE}
         BillingMode: PAY_PER_REQUEST
 
         AttributeDefinitions:
@@ -131,17 +133,17 @@ resources:
     AppointmentsTopic:
       Type: AWS::SNS::Topic
       Properties:
-        TopicName: appointments-topic
+        TopicName: appointments-topic-${self:provider.stage}
 
     SqsPe:
       Type: AWS::SQS::Queue
       Properties:
-        QueueName: SQS_PE
+        QueueName: SQS_PE-${self:provider.stage}
 
     SqsCl:
       Type: AWS::SQS::Queue
       Properties:
-        QueueName: SQS_CL
+        QueueName: SQS_CL-${self:provider.stage}
 
     SqsPeSubscription:
       Type: AWS::SNS::Subscription
@@ -212,16 +214,17 @@ resources:
     SqsCompleted:
       Type: AWS::SQS::Queue
       Properties:
-        QueueName: SQS_COMPLETED
+        QueueName: SQS_COMPLETED-${self:provider.stage}
 
     AppointmentCompletedBus:
       Type: AWS::Events::EventBus
       Properties:
-        Name: appointment-bus
+        Name: appointment-bus-${self:provider.stage}
 
     AppointmentCompletedRule:
       Type: AWS::Events::Rule
       Properties:
+        Name: appointment-completed-rule-${self:provider.stage}
         EventBusName:
           Ref: AppointmentCompletedBus
         EventPattern:

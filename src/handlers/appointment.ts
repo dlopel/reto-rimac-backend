@@ -128,7 +128,7 @@ export const getAll = async (event: APIGatewayProxyEvent) => {
 
     const result = await dynamo.send(
       new QueryCommand({
-        TableName: "appointments",
+        TableName: process.env.APPOINTMENTS_TABLE!,
         IndexName: "insuredId-index",
         KeyConditionExpression: "insuredId = :insuredId",
         ExpressionAttributeValues: {

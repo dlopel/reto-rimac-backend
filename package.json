@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "offline": "dotenv -e .env.local -- serverless offline",
-    "deploy:dev": "dotenv -e .env.dev -- serverless deploy",
-    "deploy:prod": "dotenv -e .env.prod -- serverless deploy"
+    "deploy:dev": "dotenv -e .env.dev -- serverless deploy --stage dev",
+    "deploy:prod": "dotenv -e .env.prod -- serverless deploy --stage prod"
   },
   "keywords": [],
   "author": "",
